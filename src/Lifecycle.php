@@ -195,6 +195,10 @@ class Lifecycle
         $wasActive = $domain->status === DomainStatus::Active;
         $driver = $this->drivers->driver($domain->driver);
 
+        if ($domain->meta['zone_only'] ?? false) {
+            $driver = new Drivers\ZoneOnlyDriver;   // carries the zone; nothing to attach
+        }
+
         try {
             if (! $wasActive) {
                 $driver->attach($domain, $zoneId);   // idempotent

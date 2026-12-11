@@ -49,6 +49,8 @@ Every file under `src/`. `DocsTest` fails if one is missing from this table.
 | `src/Drivers/OriginDriver.php` | Proxied A/AAAA or CNAME, plus `www.` for an apex. Detects conflicts on every name before writing anything, and throws `RecordConflict` unless `replace_existing`. Stores `record_ids` and `meta.zone_id` |
 | `src/Drivers/R2Driver.php` | R2 custom domain. Stores `meta.bucket` and `meta.zone_id`; attach is skipped once `meta.bucket` is set. Treats HTTP 409 as already attached. Status comes from ownership plus SSL. `diesWithZone()` is false |
 | `src/Drivers/R2BucketResolver.php` | Interface for a class-based bucket resolver |
+| `src/Drivers/ServesRequestedHostsOnly.php` | Marker interface (R2Driver has it): an apex row created only for a requested subdomain gets `meta.zone_only` and is never attached |
+| `src/Drivers/ZoneOnlyDriver.php` | No-op driver `Lifecycle::activate` uses for `meta.zone_only` rows: live as soon as the zone is |
 | `src/Cloudflare/Client.php` | API v4 calls for zones, DNS records, the DNS scan, SSL settings, R2 custom domains, token verify and the account. `CODE_ZONE_ALREADY_EXISTS = 1061` |
 | `src/Cloudflare/CloudflareException.php` | `status`, `errors`, `hasCode(...)`, `isNotFound()` |
 | `src/Models/CustomDomain.php` | Eloquent model (ULID): casts, `owner`/`parent`/`children` relations, `ownedBy` scope, `isOwnedBy`, `sameOwnerAs`, `ownsZone`, `isServing`, `present()`. Saving or deleting it clears the Resolver cache |
@@ -132,13 +134,13 @@ What happens to the subdomains when the parent changes, inside `Lifecycle::fail(
 ## Flows
 
 **Adding a new apex** (`zone` plan):
-1. `add()` creates the apex row: `mode=zone`, `pending`, `nameservers_acknowledged_at` set. For a subdomain input it also creates the child (`record`, `awaiting_nameservers`/`waiting_for_apex`).
+1. `add()` creates the apex row: `mode=zone`, `pending`, `nameservers_acknowledged_at` set. For a subdomain input it also creates the child (`record`, `awaiting_nameservers`/`waiting_for_apex`). If that driver implements `ServesRequestedHostsOnly` (R2), the apex row gets `meta.zone_only`: it only carries the zone, and `activate()` uses `ZoneOnlyDriver` for it instead of attaching the apex.
 2. It dispatches `ProvisionZone`, which runs `Lifecycle::provision`:
    - `findZone(apex)`. If the zone exists, it is adopted only when `created_on` ≥ `zone_requested_at` − 5 minutes, which is our own crash-retry. Otherwise the row fails with `cloudflare_error`.
    - Otherwise it sets `zone_requested_at` and calls `createZone`. Error 1061 → `in_another_account`.
    - It saves the zone id and nameservers. Setting the SSL mode and triggering the DNS scan are soft calls: their failures are logged, not fatal.
    - Status moves to `awaiting_nameservers`, then `check()` runs.
-3. Every 5 minutes `CheckCommand` dispatches `CheckDomain`, which runs `Lifecycle::check`, which calls `getZone`:
+3. Every 5 minutes `CheckCommand` dispatches `CheckDomain` for root rows, plus for children in `awaiting_nameservers`/`attaching` (their driver is still connecting and an already-active parent never cascades again). `CheckDomain` runs `Lifecycle::check`, which calls `getZone` (children go through `checkChild`):
    - `active` → `activate()`: `driver->attach` (only if not already active), `driver->status`, then `active`, `DomainActivated`, cascade to the children.
    - Not active and still awaiting → fail when the window expires (releasing the zone).
    - Not active while active or `delegation_lost` → `loseDelegation()`.

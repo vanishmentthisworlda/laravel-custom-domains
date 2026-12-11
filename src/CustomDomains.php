@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use InvalidArgumentException;
 use Vanishment\CustomDomains\Cloudflare\Client;
 use Vanishment\CustomDomains\Cloudflare\CloudflareException;
+use Vanishment\CustomDomains\Drivers\ServesRequestedHostsOnly;
 use Vanishment\CustomDomains\Enums\DomainKind;
 use Vanishment\CustomDomains\Enums\DomainMode;
 use Vanishment\CustomDomains\Enums\DomainStatus;
@@ -23,6 +24,7 @@ use Vanishment\CustomDomains\Models\CustomDomain;
 use Vanishment\CustomDomains\Planning\Plan;
 use Vanishment\CustomDomains\Planning\Planner;
 use Vanishment\CustomDomains\Support\Hostname;
+
 
 /**
  * Public API of the package. Apps call these; everything else is internal.
@@ -83,11 +85,16 @@ class CustomDomains
         ];
 
         if ($plan->action === Plan::ZONE) {
+            $zoneOnly = $plan->kind() !== DomainKind::Apex
+                && $this->drivers->driver($driver) instanceof ServesRequestedHostsOnly;
+
             $apexRow = CustomDomain::query()->create(array_merge($base, [
                 'hostname' => $plan->apex,
                 'kind' => DomainKind::Apex,
                 'mode' => DomainMode::Zone,
                 'nameservers_acknowledged_at' => now(),
+                // Only created to hold the zone for the subdomain: never attached.
+                'meta' => $zoneOnly ? ['zone_only' => true] : null,
             ]));
 
             if ($plan->kind() === DomainKind::Apex) {

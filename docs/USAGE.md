@@ -224,6 +224,8 @@ CustomDomains::extend('vercel', fn () => new VercelDriver(...));
 CustomDomains::add($owner, 'shop.example.com', $user, true, driver: 'vercel');
 ```
 
+**R2 and subdomains in a new zone:** when a tenant adds `cdn.example.com` and the package creates the `example.com` zone for it, the apex row only carries the zone. It is never attached to the bucket, so the tenant's own site on `example.com` is untouched. To serve the apex from the bucket as well, add `example.com` itself (before the subdomain). A custom driver gets the same behaviour by implementing the marker interface `Drivers\ServesRequestedHostsOnly`; without it (like `origin`) the apex is attached too.
+
 The `Driver` contract has four methods:
 - `attach($domain, $zoneId)`: must be idempotent, and may set `record_ids` / `meta`.
 - `status($domain)`: returns a `DriverStatus` of `Live`, `Pending` or `Error`.
@@ -234,7 +236,7 @@ The `Driver` contract has four methods:
 
 | Command | Purpose |
 |---|---|
-| `custom-domains:check [--all]` | Queues status checks for root domains. Scheduled every 5 minutes. `--all` includes active domains checked recently |
+| `custom-domains:check [--all]` | Queues status checks for root domains, and for subdomains whose driver is still connecting (e.g. R2 SSL). Scheduled every 5 minutes. `--all` includes active domains checked recently |
 | `custom-domains:preflight [--write-test=<zone>]` | Checks the config, token, account access and zone count. `--write-test` proves DNS:Edit by creating and deleting a TXT record in a zone you own. Exits non-zero on failure, so use it in deploys |
 | `custom-domains:refresh-psl` | Downloads the latest Public Suffix List into `storage/framework/cache`. Scheduled weekly. A bundled copy is the fallback |
 

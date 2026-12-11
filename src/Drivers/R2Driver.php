@@ -12,7 +12,7 @@ use Vanishment\CustomDomains\Models\CustomDomain;
  * Serves the hostname from an R2 bucket via an R2 custom domain. Live only once
  * Cloudflare reports both ownership and SSL active.
  */
-class R2Driver implements Driver
+class R2Driver implements Driver, ServesRequestedHostsOnly
 {
     public function __construct(protected Client $cloudflare, protected Closure $bucketResolver) {}
 
