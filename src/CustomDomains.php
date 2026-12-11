@@ -249,7 +249,12 @@ class CustomDomains
             'owner_id' => $owner->getKey(),
             'apex' => $apex,
             'kind' => $kind,
-            'mode' => $kind === DomainKind::Apex ? DomainMode::Zone : DomainMode::Record,
+            // Only an apex whose zone the package requested (nameservers handed out, or a
+            // zone request timestamp) is a zone we may delete. An apex adopted without
+            // either sits on someone else's zone, usually the operator's.
+            'mode' => $kind === DomainKind::Apex && (! empty($attributes['nameservers']) || ! empty($attributes['zone_requested_at']))
+                ? DomainMode::Zone
+                : DomainMode::Record,
             'driver' => (string) config('custom-domains.driver', 'origin'),
             'status' => DomainStatus::Active,
             'activated_at' => now(),

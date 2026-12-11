@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Vanishment\CustomDomains\Enums\DomainMode;
 use Vanishment\CustomDomains\Enums\DomainStatus;
 use Vanishment\CustomDomains\Facades\CustomDomains;
 use Vanishment\CustomDomains\Models\CustomDomain;
@@ -94,6 +95,31 @@ it('adopts existing domains without calling Cloudflare', function () {
         ->and($domain->status)->toBe(DomainStatus::Active)
         ->and(count(cf()->calls))->toBe($calls)
         ->and(CustomDomains::ownerFor('legacy.com')?->is($owner))->toBeTrue();
+});
+
+it('adopts an apex on an operator zone as a record, so removing it never deletes the zone', function () {
+    cf()->addZone('operator.com', 'active');
+    $zoneId = array_key_first(cf()->zones);
+
+    // No nameservers: the package did not create this zone, the operator owns it.
+    $domain = CustomDomains::adopt(tenant(), ['hostname' => 'operator.com', 'cloudflare_zone_id' => $zoneId, 'via_operator' => true]);
+
+    expect($domain->mode)->toBe(DomainMode::Record)
+        ->and($domain->ownsZone())->toBeFalse();
+
+    CustomDomains::remove($domain);
+
+    expect(cf()->zones)->toHaveKey($zoneId);
+});
+
+it('adopts an apex as a zone row when the nameservers prove the package created it, and respects an explicit mode', function () {
+    $zoneRow = CustomDomains::adopt(tenant(), ['hostname' => 'legacy.com', 'cloudflare_zone_id' => 'abc', 'nameservers' => ['x.ns.cloudflare.com']]);
+    $explicit = CustomDomains::adopt(tenant(), ['hostname' => 'other.com', 'mode' => DomainMode::Zone]);
+    $sub = CustomDomains::adopt(tenant(), ['hostname' => 'cdn.third.com', 'nameservers' => ['x.ns.cloudflare.com']]);
+
+    expect($zoneRow->mode)->toBe(DomainMode::Zone)
+        ->and($explicit->mode)->toBe(DomainMode::Zone)
+        ->and($sub->mode)->toBe(DomainMode::Record);
 });
 
 it('presents a JSON-ready shape for the UI', function () {

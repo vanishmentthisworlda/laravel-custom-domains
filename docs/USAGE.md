@@ -243,8 +243,10 @@ The `Driver` contract has four methods:
 Use `CustomDomains::adopt($owner, $attributes)` once per existing domain. It makes no Cloudflare calls, so live customers never change nameservers again.
 
 - **Required:** `hostname`.
-- **Optional:** `cloudflare_zone_id`, `nameservers`, `record_ids` (so `remove()` can clean up), `parent_id`, `status`, `driver`, `meta`.
-- **Defaults:** `status` = `active`; `apex`, `kind` and `mode` are derived from the hostname.
+- **Optional:** `cloudflare_zone_id`, `nameservers`, `record_ids` (so `remove()` can clean up), `parent_id`, `status`, `status_reason`, `driver`, `meta`, `mode`, `via_operator`. Any other column is accepted as well.
+- **Defaults:** `status` = `active`; `apex` and `kind` are derived from the hostname.
+- **`mode`:** `zone` (removing the row deletes the Cloudflare zone) only for an apex adopted **with `nameservers` or `zone_requested_at`**, because either proves the package's flow created the zone. Everything else is `record`, so adopting a domain that sits on the operator's own zone can never lead to that zone being deleted. Pass `mode` to override.
+- **Operator-zone domains** (a record on a zone the app's operator owns, with no package-managed apex): pass `cloudflare_zone_id` and `via_operator: true` and leave `parent_id` empty. The row then polls that zone itself. For the `r2` driver, also pass `meta: ['bucket' => ..., 'zone_id' => ...]` so the attach step is skipped.
 
 Adopt apex rows before their subdomains so you can pass `parent_id`. Keep the app's old domain table until the package is proven in production.
 

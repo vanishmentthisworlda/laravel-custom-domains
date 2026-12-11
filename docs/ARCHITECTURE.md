@@ -90,7 +90,7 @@ There is one table, `custom_domains` (configurable). Every row is one hostname.
 | `hostname` | **Unique**, normalised. This is the main guard against races |
 | `apex` | Registrable domain (indexed) |
 | `kind` | `apex` / `subdomain` |
-| `mode` | `zone` means the row created and owns the Cloudflare zone, so only `kind=apex` rows created by a `zone` plan have it. `record` means the row owns only DNS records or a driver resource |
+| `mode` | `zone` means the row created and owns the Cloudflare zone, so only `kind=apex` rows created by a `zone` plan (or adopted with `nameservers` / `zone_requested_at`) have it. `record` means the row owns only DNS records or a driver resource |
 | `via_operator` | Created through the operator path |
 | `parent_id` | The apex row this record lives under. For a record in an unmanaged operator zone it is null, and `cloudflare_zone_id` is set on the record row itself |
 | `driver` | Driver name, fixed at creation |
