@@ -1,0 +1,51 @@
+{
+    "name": "vanishmentthisworlda/laravel-custom-domains",
+    "description": "Tenant custom domains on Cloudflare for Laravel: zone delegation, nameserver onboarding, DNS scan import, operator zones, status polling and pluggable attach drivers.",
+    "type": "library",
+    "license": "proprietary",
+    "require": {
+        "php": "^8.2",
+        "illuminate/support": "^12.0|^13.0",
+        "illuminate/database": "^12.0|^13.0",
+        "illuminate/http": "^12.0|^13.0",
+        "illuminate/console": "^12.0|^13.0",
+        "jeremykendall/php-domain-parser": "^6.3"
+    },
+    "require-dev": {
+        "orchestra/testbench": "^10.0|^11.0",
+        "pestphp/pest": "^4.0",
+        "pestphp/pest-plugin-laravel": "^4.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "Vanishment\\CustomDomains\\": "src/",
+            "Vanishment\\CustomDomains\\Database\\Factories\\": "database/factories/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Vanishment\\CustomDomains\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Vanishment\\CustomDomains\\CustomDomainsServiceProvider"
+            ],
+            "aliases": {
+                "CustomDomains": "Vanishment\\CustomDomains\\Facades\\CustomDomains"
+            }
+        }
+    },
+    "scripts": {
+        "test": "pest"
+    },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

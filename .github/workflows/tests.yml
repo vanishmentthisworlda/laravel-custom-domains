@@ -1,0 +1,37 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - laravel: '12.*'
+            testbench: '10.*'
+            php: '8.3'
+          - laravel: '13.*'
+            testbench: '11.*'
+            php: '8.3'
+          - laravel: '13.*'
+            testbench: '11.*'
+            php: '8.4'
+    name: L${{ matrix.laravel }} / PHP ${{ matrix.php }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: intl, sqlite3, pdo_sqlite
+          coverage: none
+      - run: composer require "laravel/framework:${{ matrix.laravel }}" "orchestra/testbench:${{ matrix.testbench }}" --no-interaction --no-update
+      - run: composer update --prefer-dist --no-interaction --no-progress
+      - run: vendor/bin/pest
+        env:
+          CF_LIVE_TEST_TOKEN: ${{ secrets.CF_LIVE_TEST_TOKEN }}
+          CF_LIVE_TEST_ACCOUNT: ${{ secrets.CF_LIVE_TEST_ACCOUNT }}
+          CF_LIVE_TEST_ZONE: ${{ secrets.CF_LIVE_TEST_ZONE }}
