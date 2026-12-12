@@ -1,5 +1,8 @@
 # Changelog
 
+## v0.2.1
+- Released under the MIT license and published on Packagist: `composer require vanishmentthisworlda/laravel-custom-domains` needs no repository entry or token.
+
 ## v0.2.0
 - Fix (r2): adding a subdomain through the zone flow attached the **apex** to the bucket as well, taking over the tenant's own site. The apex row now only carries the zone (`meta.zone_only`). New marker interface `Drivers\ServesRequestedHostsOnly` (implemented by `R2Driver`) lets custom drivers opt in; `origin` is unchanged.
 - Fix: a subdomain whose driver was still connecting (R2 SSL pending) under an already-active apex was never checked again and stayed `attaching`. `custom-domains:check` now also polls those children.

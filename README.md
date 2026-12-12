@@ -26,3 +26,7 @@ CustomDomains::ownerFor($request->getHost());
 | [`docs/SPEC.md`](docs/SPEC.md) | The original requirements and decisions (historical) |
 
 Run the tests with `vendor/bin/pest`. They need no network, because Cloudflare is faked.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).

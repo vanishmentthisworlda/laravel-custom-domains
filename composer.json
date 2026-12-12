@@ -2,7 +2,19 @@
     "name": "vanishmentthisworlda/laravel-custom-domains",
     "description": "Tenant custom domains on Cloudflare for Laravel: zone delegation, nameserver onboarding, DNS scan import, operator zones, status polling and pluggable attach drivers.",
     "type": "library",
-    "license": "proprietary",
+    "keywords": ["laravel", "cloudflare", "custom-domains", "multi-tenancy", "dns", "r2", "saas"],
+    "homepage": "https://github.com/vanishmentthisworlda/laravel-custom-domains",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "vanishmentthisworlda",
+            "homepage": "https://github.com/vanishmentthisworlda"
+        }
+    ],
+    "support": {
+        "issues": "https://github.com/vanishmentthisworlda/laravel-custom-domains/issues",
+        "source": "https://github.com/vanishmentthisworlda/laravel-custom-domains"
+    },
     "require": {
         "php": "^8.2",
         "illuminate/support": "^12.0|^13.0",
